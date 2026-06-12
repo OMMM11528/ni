@@ -75,4 +75,42 @@ describe('runCli', () => {
       expect(mocks.baseRunFnSpy).toHaveBeenCalledOnce()
     })
   })
+
+  describe('package manager override (--pm)', () => {
+    it('uses --pm to override the detected agent', async () => {
+      await runCli(mocks.baseRunFnSpy, { args: ['--pm', 'pnpm', 'foo'] })
+      expect(mocks.baseRunFnSpy).toHaveBeenCalledWith('pnpm', ['foo'], { programmatic: false, hasLock: true, cwd: expect.any(String) })
+      // the override takes precedence, so detection is short-circuited
+      expect(mocks.detectSpy).not.toHaveBeenCalled()
+    })
+
+    it('supports the --package-manager long form', async () => {
+      await runCli(mocks.baseRunFnSpy, { args: ['--package-manager', 'bun', 'foo'] })
+      expect(mocks.baseRunFnSpy).toHaveBeenCalledWith('bun', ['foo'], { programmatic: false, hasLock: true, cwd: expect.any(String) })
+    })
+
+    it('works when the override flag is not the first argument', async () => {
+      await runCli(mocks.baseRunFnSpy, { args: ['foo', '--pm', 'yarn'] })
+      expect(mocks.baseRunFnSpy).toHaveBeenCalledWith('yarn', ['foo'], { programmatic: false, hasLock: true, cwd: expect.any(String) })
+    })
+
+    it('removes the override flag and its value before passing args to the runner', async () => {
+      await runCli(mocks.baseRunFnSpy, { args: ['--pm', 'npm', 'vite', '-D'] })
+      expect(mocks.baseRunFnSpy).toHaveBeenCalledWith('npm', ['vite', '-D'], expect.anything())
+    })
+
+    it('throws a clear error for an unsupported agent', async () => {
+      await expect(
+        runCli(mocks.baseRunFnSpy, { args: ['--pm', 'cargo', 'foo'], programmatic: true }),
+      ).rejects.toThrow(/Unsupported package manager "cargo"/)
+      expect(mocks.baseRunFnSpy).not.toHaveBeenCalled()
+    })
+
+    it('throws when the override flag has no agent value', async () => {
+      await expect(
+        runCli(mocks.baseRunFnSpy, { args: ['--pm'], programmatic: true }),
+      ).rejects.toThrow(/Missing package manager/)
+      expect(mocks.baseRunFnSpy).not.toHaveBeenCalled()
+    })
+  })
 })

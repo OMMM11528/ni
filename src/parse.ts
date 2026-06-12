@@ -1,12 +1,23 @@
 import type { Agent, Command, ResolvedCommand } from 'package-manager-detector'
 import type { ExtendedResolvedCommand, Runner } from './runner'
 import process from 'node:process'
+import { AGENTS } from 'package-manager-detector'
 import { COMMANDS, constructCommand, getRunAgent } from '.'
 import { exclude } from './utils'
 
 export class UnsupportedCommand extends Error {
   constructor({ agent, command }: { agent: Agent, command: Command }) {
     super(`Command "${command}" is not support by agent "${agent}"`)
+  }
+}
+
+export class UnsupportedAgent extends Error {
+  constructor(agent?: string) {
+    super(
+      agent
+        ? `Unsupported package manager "${agent}". Available agents: ${AGENTS.join(', ')}`
+        : `Missing package manager for "--pm". Available agents: ${AGENTS.join(', ')}`,
+    )
   }
 }
 

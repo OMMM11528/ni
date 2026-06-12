@@ -12,11 +12,43 @@ import { version } from '../package.json'
 import { getDefaultAgent, getGlobalAgent, getUseSfw } from './config'
 import { detect } from './detect'
 import { getEnvironmentOptions } from './environment'
-import { getCommand, UnsupportedCommand } from './parse'
+import { getCommand, UnsupportedAgent, UnsupportedCommand } from './parse'
 import { cmdExists, remove } from './utils'
 
 const DEBUG_SIGN = '?'
 const PROGRAMMATIC_SIGN = '--programmatic'
+const PM_OVERRIDE_FLAGS = ['--pm', '--package-manager']
+
+/**
+ * Extract a one-off package manager override (`--pm <agent>` / `--package-manager <agent>`)
+ * from the args, removing the flag and its value in place so the flag is not forwarded to the
+ * underlying package manager. The returned agent takes precedence over auto-detection and the
+ * configured default agent for this single invocation.
+ *
+ * Throws {@link UnsupportedAgent} when the flag is present without a valid agent value.
+ */
+function resolveOverrideAgent(args: string[]): Agent | undefined {
+  for (const flag of PM_OVERRIDE_FLAGS) {
+    const index = args.indexOf(flag)
+    if (index === -1)
+      continue
+
+    const value = args[index + 1]
+    // No usable value follows the flag (missing, or it's another flag).
+    if (value === undefined || value.startsWith('-')) {
+      args.splice(index, 1)
+      throw new UnsupportedAgent(value)
+    }
+
+    args.splice(index, 2)
+    if (!AGENTS.includes(value as Agent))
+      throw new UnsupportedAgent(value)
+
+    return value as Agent
+  }
+
+  return undefined
+}
 
 export interface RunnerContext {
   programmatic?: boolean
@@ -58,7 +90,7 @@ export async function runCli(fn: Runner, options: DetectOptions & RunOptions & {
     await run(fn, args, options)
   }
   catch (error) {
-    if (error instanceof UnsupportedCommand && !options.programmatic)
+    if ((error instanceof UnsupportedCommand || error instanceof UnsupportedAgent) && !options.programmatic)
       console.log(styleText('red', `\u2717 ${error.message}`))
 
     if (!options.programmatic)
@@ -71,14 +103,15 @@ export async function runCli(fn: Runner, options: DetectOptions & RunOptions & {
 export async function getCliCommand(
   fn: Runner,
   args: string[],
-  options: DetectOptions = {},
+  options: DetectOptions & { overrideAgent?: Agent } = {},
   cwd: string = options.cwd ?? process.cwd(),
 ) {
+  const { overrideAgent } = options
   const isGlobal = args.includes('-g')
   if (isGlobal)
-    return await fn(await getGlobalAgent(), args)
+    return await fn(overrideAgent ?? await getGlobalAgent(), args)
 
-  let agent = (await detect({ ...options, cwd })) || (await getDefaultAgent(options.programmatic))
+  let agent = overrideAgent ?? ((await detect({ ...options, cwd })) || (await getDefaultAgent(options.programmatic)))
   if (agent === 'prompt') {
     agent = (
       await prompts({
@@ -118,6 +151,10 @@ export async function run(fn: Runner, args: string[], options: DetectOptions & R
     args.splice(0, 2)
   }
 
+  // One-off package manager override, e.g. `ni --pm pnpm vite`.
+  // Resolved here in the shared runner so every command honors it without duplication.
+  const overrideAgent = resolveOverrideAgent(args)
+
   if (args.length === 1 && (args[0]?.toLowerCase() === '-v' || args[0] === '--version')) {
     const getCmd = (a: Agent) => AGENTS.includes(a)
       ? getCommand(a, 'agent', ['-v'])
@@ -154,9 +191,9 @@ export async function run(fn: Runner, args: string[], options: DetectOptions & R
 
   if (args.length === 1 && args[0] === '--agent') {
     const isGlobal = args.includes('-g')
-    const agent = isGlobal
+    const agent = overrideAgent ?? (isGlobal
       ? await getGlobalAgent()
-      : (await detect({ ...options, cwd })) || (await getDefaultAgent(programmatic))
+      : (await detect({ ...options, cwd })) || (await getDefaultAgent(programmatic)))
     if (agent && agent !== 'prompt')
       process.stdout.write(`${agent}\n`)
     else
@@ -177,6 +214,7 @@ export async function run(fn: Runner, args: string[], options: DetectOptions & R
     console.log(`nd    ${dash}  dedupe dependencies`)
     console.log(`ni -v       ${dash}  show used agent`)
     console.log(`ni --agent  ${dash}  print detected agent name (for scripting)`)
+    console.log(`ni --pm <agent>  ${dash}  override the package manager for this run`)
     console.log(`ni -i ${dash}  interactive package management`)
     console.log(`ni ?  ${dash}  dry run (print the resolved command)`)
     console.log(styleText('yellow', '\ncheck https://github.com/antfu/ni for more documentation.'))
@@ -194,7 +232,7 @@ export async function run(fn: Runner, args: string[], options: DetectOptions & R
       return
   }
 
-  const command = await getCliCommand(fn, args, { ...options, programmatic }, cwd)
+  const command = await getCliCommand(fn, args, { ...options, programmatic, overrideAgent }, cwd)
 
   if (!command)
     return

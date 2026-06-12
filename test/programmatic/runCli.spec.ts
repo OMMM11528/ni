@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { AGENTS, parseNa, parseNi, parseNlx, parseNun, parseNup, runCli } from '../../src'
+import { AGENTS, parseNa, parseNi, parseNlx, parseNr, parseNun, parseNup, runCli } from '../../src'
 
 let basicLog: MockInstance, errorLog: MockInstance, warnLog: MockInstance, infoLog: MockInstance
 
@@ -105,6 +105,28 @@ describe('debug mode', () => {
   it('should return command results in plain text format', () => {
     expect(basicLog).toHaveBeenCalled()
 
+    expect(basicLog.mock.calls[0][0]).toMatchSnapshot()
+  })
+})
+
+// One-off package manager override: `--pm <agent>` / `--package-manager <agent>`.
+// The fixture agent (2nd arg) differs from the forced agent to prove the override
+// takes precedence over auto-detection.
+describe('--pm override', () => {
+  it('ni --pm npm vite', runCliTest('lockfile', 'pnpm', parseNi, ['--pm', 'npm', 'vite']))
+  it('ni --pm pnpm -D typescript', runCliTest('lockfile', 'npm', parseNi, ['--pm', 'pnpm', '-D', 'typescript']))
+  it('ni --package-manager bun lodash', runCliTest('lockfile', 'npm', parseNi, ['--package-manager', 'bun', 'lodash']))
+  it('nr --pm pnpm dev', runCliTest('lockfile', 'npm', parseNr, ['--pm', 'pnpm', 'dev']))
+  it('nlx --pm pnpm vite', runCliTest('lockfile', 'npm', parseNlx, ['--pm', 'pnpm', 'vite']))
+  it('ni --pm cargo vite (unsupported agent)', runCliTest('lockfile', 'npm', parseNi, ['--pm', 'cargo', 'vite']))
+})
+
+describe('--pm override dry run', () => {
+  beforeAll(() => basicLog.mockClear())
+
+  it('ni --pm npm vite ?', runCliTest('lockfile', 'pnpm', parseNi, ['--pm', 'npm', 'vite', '?']))
+  it('prints only the resolved command without executing', () => {
+    expect(basicLog).toHaveBeenCalled()
     expect(basicLog.mock.calls[0][0]).toMatchSnapshot()
   })
 })

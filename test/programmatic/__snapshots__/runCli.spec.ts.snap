@@ -1,5 +1,19 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`--pm override > ni --package-manager bun lodash 1`] = `"bun add lodash"`;
+
+exports[`--pm override > ni --pm cargo vite (unsupported agent) 1`] = `"Unsupported package manager "cargo". Available agents: npm, yarn, yarn@berry, pnpm, pnpm@6, bun, deno"`;
+
+exports[`--pm override > ni --pm npm vite 1`] = `"npm i vite"`;
+
+exports[`--pm override > ni --pm pnpm -D typescript 1`] = `"pnpm add -D typescript"`;
+
+exports[`--pm override > nlx --pm pnpm vite 1`] = `"pnpm dlx vite"`;
+
+exports[`--pm override > nr --pm pnpm dev 1`] = `"pnpm run dev"`;
+
+exports[`--pm override dry run > prints only the resolved command without executing 1`] = `"npm i vite"`;
+
 exports[`debug mode > should return command results in plain text format 1`] = `"npm i @antfu/ni"`;
 
 exports[`lockfile > bun > na 1`] = `"bun"`;
