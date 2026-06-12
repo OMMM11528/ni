@@ -75,4 +75,46 @@ describe('runCli', () => {
       expect(mocks.baseRunFnSpy).toHaveBeenCalledOnce()
     })
   })
+
+  describe('--pm flag', () => {
+    it('overrides detected agent with --pm', async () => {
+      await runCli(mocks.baseRunFnSpy, { args: ['--pm', 'pnpm', 'vite'] })
+      expect(mocks.baseRunFnSpy).toHaveBeenCalledWith('pnpm', ['vite'], expect.objectContaining({ hasLock: true }))
+      expect(mocks.detectSpy).not.toHaveBeenCalled()
+    })
+
+    it('supports --package-manager long form', async () => {
+      await runCli(mocks.baseRunFnSpy, { args: ['--package-manager', 'bun', 'lodash'] })
+      expect(mocks.baseRunFnSpy).toHaveBeenCalledWith('bun', ['lodash'], expect.objectContaining({ hasLock: true }))
+      expect(mocks.detectSpy).not.toHaveBeenCalled()
+    })
+
+    it('strips --pm from args before passing to runner', async () => {
+      await runCli(mocks.baseRunFnSpy, { args: ['--pm', 'yarn', 'foo', '-D'] })
+      expect(mocks.baseRunFnSpy).toHaveBeenCalledWith('yarn', ['foo', '-D'], expect.any(Object))
+    })
+
+    it('throws on unsupported agent', async () => {
+      await expect(
+        runCli(mocks.baseRunFnSpy, { programmatic: true, args: ['--pm', 'invalid', 'foo'] }),
+      ).rejects.toThrow('Unsupported agent "invalid"')
+    })
+
+    it('throws on missing value', async () => {
+      await expect(
+        runCli(mocks.baseRunFnSpy, { programmatic: true, args: ['--pm'] }),
+      ).rejects.toThrow('Missing value for --pm')
+    })
+
+    it('throws when value looks like a flag', async () => {
+      await expect(
+        runCli(mocks.baseRunFnSpy, { programmatic: true, args: ['--pm', '-D', 'foo'] }),
+      ).rejects.toThrow('Missing value for --pm')
+    })
+
+    it('works with deno agent', async () => {
+      await runCli(mocks.baseRunFnSpy, { args: ['--pm', 'deno', 'foo'] })
+      expect(mocks.baseRunFnSpy).toHaveBeenCalledWith('deno', ['foo'], expect.objectContaining({ hasLock: true }))
+    })
+  })
 })

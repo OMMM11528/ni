@@ -1,5 +1,31 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`--pm agent override > invalid agent gives error > ni --pm foobar vite 1`] = `"Unsupported agent "foobar". Supported agents: npm, yarn, pnpm, bun, deno"`;
+
+exports[`--pm agent override > ni --pm overrides detected agent > ni --package-manager bun lodash (lockfile says yarn) 1`] = `"bun add lodash"`;
+
+exports[`--pm agent override > ni --pm overrides detected agent > ni --pm npm vite (lockfile says pnpm) 1`] = `"npm i vite"`;
+
+exports[`--pm agent override > ni --pm overrides detected agent > ni --pm pnpm -D typescript (lockfile says npm) 1`] = `"pnpm add -D typescript"`;
+
+exports[`--pm agent override > ni --pm overrides detected agent > ni --pm yarn -g express 1`] = `"yarn global add express"`;
+
+exports[`--pm agent override > nlx with --pm > nlx --pm pnpm vite 1`] = `"pnpm dlx vite"`;
+
+exports[`--pm agent override > nlx with --pm > nlx --pm yarn vite 1`] = `"npx vite"`;
+
+exports[`--pm agent override > nr with --pm > nr --pm bun dev 1`] = `"bun run dev"`;
+
+exports[`--pm agent override > nr with --pm > nr --pm pnpm dev 1`] = `"pnpm run dev"`;
+
+exports[`--pm agent override > nun with --pm > nun --pm pnpm lodash 1`] = `"pnpm remove lodash"`;
+
+exports[`--pm agent override > with debug mode (?) > prints overridden command 1`] = `"pnpm add vite"`;
+
+exports[`--pm agent override > works with unknown fixture (no lockfile) > ni --pm deno add 1`] = `"deno add add"`;
+
+exports[`--pm agent override > works with unknown fixture (no lockfile) > ni --pm pnpm vite 1`] = `"pnpm add vite"`;
+
 exports[`debug mode > should return command results in plain text format 1`] = `"npm i @antfu/ni"`;
 
 exports[`lockfile > bun > na 1`] = `"bun"`;
